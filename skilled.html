@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillBridge Uganda</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:    #00897B;
+    --teal-d:  #00574B;
+    --teal-l:  #E0F2F1;
+    --teal-m:  #80CBC4;
+    --gold:    #FFB300;
+    --gold-l:  #FFF8E1;
+    --dark:    #0F1923;
+    --mid:     #3D4F5C;
+    --light:   #F4F7F6;
+    --white:   #FFFFFF;
+    --danger:  #EF5350;
+    --success: #00897B;
+    --r: 16px;
+    --shadow: 0 8px 40px rgba(0,137,123,0.12);
+    --shadow-sm: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── LOADER ── */
+  #loader {
+    position: fixed; inset: 0; background: var(--dark);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; transition: opacity 0.6s ease;
+  }
+  #loader .logo-big {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.8rem;
+    color: var(--white); letter-spacing: -1px;
+  }
+  #loader .logo-big span { color: var(--gold); }
+  #loader p { color: var(--teal-m); margin-top: 8px; font-size: 0.9rem; letter-spacing: 2px; text-transform: uppercase; }
+  .loader-bar { width: 200px; height: 3px; background: #1e2d36; border-radius: 99px; margin-top: 32px; overflow: hidden; }
+  .loader-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--gold)); border-radius: 99px; animation: load 1.6s ease forwards; }
+  @keyframes load { to { width: 100%; } }
+
+  /* ── SHELL ── */
+  #app { display: none; flex-direction: column; min-height: 100vh; background: var(--light); }
+
+  /* ── TOP NAV ── */
+  .topnav {
+    background: var(--dark); padding: 0 20px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 1px solid #1e2d36;
+  }
+  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; color: var(--white); }
+  .nav-logo span { color: var(--gold); }
+  .nav-badge { background: var(--teal); color: var(--white); font-size: 0.65rem; font-weight: 700; letter-spacing: 1px; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--teal-d)); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: white; cursor: pointer; }
+
+  /* ── ROLE SWITCHER ── */
+  .role-bar {
+    background: var(--white); border-bottom: 1px solid #e5eae8;
+    display: flex; padding: 0 20px; gap: 0;
+  }
+  .role-btn {
+    flex: 1; padding: 14px 0; font-family: 'Syne', sans-serif; font-weight: 600;
+    font-size: 0.78rem; letter-spacing: 0.5px; text-align: center; cursor: pointer;
+    border: none; background: none; color: var(--mid); border-bottom: 3px solid transparent;
+    transition: all 0.2s; text-transform: uppercase;
+  }
+  .role-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 20px; flex-direction: column; gap: 20px; animation: fadeUp 0.4s ease; }
+  .screen.active { display: flex; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+
+  /* ── HERO CARD ── */
+  .hero-card {
+    background: linear-gradient(135deg, var(--teal-d) 0%, var(--teal) 60%, #00BFA5 100%);
+    border-radius: var(--r); padding: 28px 24px; color: white; position: relative; overflow: hidden;
+  }
+  .hero-card::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .hero-card::after {
+    content: ''; position: absolute; bottom: -50px; right: 30px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,179,0,0.15);
+  }
+  .hero-tag { display: inline-block; background: rgba(255,179,0,0.25); color: var(--gold); font-size: 0.68rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; margin-bottom: 12px; }
+  .hero-card h2 { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+  .hero-card p { font-size: 0.88rem; opacity: 0.85; line-height: 1.5; }
+  .hero-stats { display: flex; gap: 20px; margin-top: 20px; }
+  .hero-stat { text-align: center; }
+  .hero-stat .val { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--gold); }
+  .hero-stat .lbl { font-size: 0.68rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── CARDS ── */
+  .card { background: var(--white); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow-sm); }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--dark); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── SKILL BADGES ── */
+  .skills-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .skill-item {
+    background: var(--light); border-radius: 12px; padding: 16px; cursor: pointer;
+    border: 2px solid transparent; transition: all 0.2s; position: relative;
+  }
+  .skill-item:hover { border-color: var(--teal-m); background: var(--teal-l); }
+  .skill-item.locked { opacity: 0.5; cursor: not-allowed; }
+  .skill-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+  .skill-name { font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700; color: var(--dark); }
+  .skill-status { font-size: 0.72rem; color: var(--mid); margin-top: 2px; }
+  .skill-badge-verified {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--teal); color: white; font-size: 0.6rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 99px; letter-spacing: 0.5px;
+  }
+  .skill-score { position: absolute; bottom: 8px; right: 10px; font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--teal); }
+
+  /* ── SCORE BAR ── */
+  .score-bar-wrap { margin-top: 6px; }
+  .score-bar-track { background: #e8efed; border-radius: 99px; height: 6px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--teal), var(--gold)); transition: width 1s ease; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 24px; border-radius: 12px; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.9rem; cursor: pointer; border: none;
+    transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .btn-primary { background: var(--teal); color: white; box-shadow: 0 4px 16px rgba(0,137,123,0.35); }
+  .btn-primary:hover { background: var(--teal-d); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,137,123,0.45); }
+  .btn-gold { background: var(--gold); color: var(--dark); box-shadow: 0 4px 16px rgba(255,179,0,0.35); }
+  .btn-gold:hover { background: #FFA000; transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
+  .btn-outline:hover { background: var(--teal-l); }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 8px 16px; font-size: 0.78rem; border-radius: 8px; }
+
+  /* ── ASSESSMENT MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,25,35,0.85);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 500; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 24px 24px 0 0; width: 100%; max-width: 480px;
+    padding: 28px 24px 40px; animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1);
+    max-height: 90vh; overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; background: #ddd; border-radius: 99px; margin: 0 auto 20px; }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { font-size: 0.85rem; color: var(--mid); margin-bottom: 20px; }
+
+  /* ── TIMER ── */
+  .timer-wrap { display: flex; align-items: center; justify-content: space-between; background: var(--gold-l); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; }
+  .timer-val { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--teal-d); }
+  .timer-lbl { font-size: 0.72rem; color: var(--mid); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── QUESTION ── */
+  .q-wrap { margin-bottom: 20px; }
+  .q-text { font-weight: 600; font-size: 0.95rem; line-height: 1.5; margin-bottom: 14px; }
+  .q-options { display: flex; flex-direction: column; gap: 10px; }
+  .q-opt {
+    padding: 14px 16px; border-radius: 12px; border: 2px solid #e8efed;
+    cursor: pointer; font-size: 0.88rem; transition: all 0.15s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .q-opt:hover { border-color: var(--teal-m); background: var(--teal-l); }
+  .q-opt.selected { border-color: var(--teal); background: var(--teal-l); color: var(--teal-d); font-weight: 600; }
+  .q-opt.correct { border-color: var(--success); background: #E8F5E9; }
+  .q-opt.wrong { border-color: var(--danger); background: #FFEBEE; }
+  .opt-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; }
+
+  /* ── PROGRESS ── */
+  .q-progress { display: flex; gap: 6px; margin-bottom: 20px; }
+  .q-dot { flex: 1; height: 5px; border-radius: 99px; background: #e8efed; transition: background 0.3s; }
+  .q-dot.done { background: var(--teal); }
+  .q-dot.active { background: var(--gold); }
+
+  /* ── RESULT CARD ── */
+  .result-card { text-align: center; padding: 24px; }
+  .result-score { font-family: 'Syne', sans-serif; font-size: 4rem; font-weight: 800; color: var(--teal); line-height: 1; }
+  .result-score span { font-size: 1.5rem; color: var(--mid); }
+  .result-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--teal); color: white; padding: 10px 20px; border-radius: 99px; font-weight: 700; font-size: 0.9rem; margin: 16px 0; }
+  .result-msg { font-size: 0.88rem; color: var(--mid); line-height: 1.5; }
+
+  /* ── EMPLOYER SCREEN ── */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat-box { background: var(--white); border-radius: 12px; padding: 16px 12px; text-align: center; box-shadow: var(--shadow-sm); }
+  .stat-box .num { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--teal); }
+  .stat-box .lbl { font-size: 0.68rem; color: var(--mid); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  /* ── CANDIDATE CARDS ── */
+  .candidate-card {
+    background: var(--white); border-radius: 14px; padding: 16px;
+    box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 14px;
+    cursor: pointer; transition: all 0.2s; border: 2px solid transparent;
+  }
+  .candidate-card:hover { border-color: var(--teal-m); box-shadow: var(--shadow); }
+  .candidate-card.hired { border-color: var(--teal); background: var(--teal-l); }
+  .cand-avatar { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+  .cand-info { flex: 1; }
+  .cand-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.92rem; color: var(--dark); }
+  .cand-skill { font-size: 0.78rem; color: var(--mid); margin-top: 2px; }
+  .cand-score-badge { background: var(--teal); color: white; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; }
+  .cand-score-badge.high { background: var(--teal); }
+  .cand-score-badge.mid { background: var(--gold); color: var(--dark); }
+  .cand-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .cand-tag { background: var(--light); color: var(--mid); font-size: 0.68rem; padding: 3px 8px; border-radius: 99px; font-weight: 500; }
+  .hired-tag { background: var(--teal); color: white; font-size: 0.68rem; padding: 3px 8px; border-radius: 99px; font-weight: 700; }
+
+  /* ── JOB POST FORM ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; color: var(--dark); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+  .form-input, .form-select {
+    width: 100%; padding: 13px 16px; border-radius: 10px; border: 2px solid #e8efed;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--dark);
+    outline: none; transition: border 0.2s; background: var(--light);
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--teal); background: white; }
+
+  /* ── NOTIFICATION TOAST ── */
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--dark); color: white; padding: 14px 24px; border-radius: 12px;
+    font-size: 0.85rem; font-weight: 500; white-space: nowrap; opacity: 0;
+    transition: all 0.3s; z-index: 999; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast-icon { font-size: 1.1rem; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    background: var(--white); border-top: 1px solid #e5eae8;
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+    max-width: 480px; margin: 0 auto; z-index: 200;
+  }
+  .bnav-item {
+    flex: 1; padding: 10px 0; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; cursor: pointer; border: none; background: none;
+    color: #B0BEC5; transition: color 0.2s;
+  }
+  .bnav-item.active { color: var(--teal); }
+  .bnav-icon { font-size: 1.3rem; }
+  .bnav-lbl { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── PROFILE SCREEN ── */
+  .profile-hero {
+    background: linear-gradient(135deg, var(--dark), #1a2f3a);
+    border-radius: var(--r); padding: 28px 24px; color: white; text-align: center;
+  }
+  .profile-avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--gold)); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px; border: 3px solid rgba(255,255,255,0.2); }
+  .profile-name { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; }
+  .profile-loc { font-size: 0.82rem; opacity: 0.7; margin-top: 4px; }
+  .badge-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; justify-content: center; }
+  .badge-pill { background: rgba(255,255,255,0.12); color: white; font-size: 0.72rem; font-weight: 600; padding: 5px 12px; border-radius: 99px; display: flex; align-items: center; gap: 6px; }
+  .badge-pill .dot { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; }
+
+  /* ── HISTORY ── */
+  .history-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid #f0f4f3; }
+  .history-item:last-child { border-bottom: none; }
+  .history-dot { width: 36px; height: 36px; border-radius: 10px; background: var(--teal-l); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .history-info .title { font-weight: 600; font-size: 0.88rem; }
+  .history-info .sub { font-size: 0.75rem; color: var(--mid); margin-top: 2px; }
+  .history-amt { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--teal); font-size: 0.88rem; margin-left: auto; }
+
+  /* ── CONTENT PADDING FOR BOTTOM NAV ── */
+  .screen { padding-bottom: 80px; }
+
+  /* ── MATCH ANIMATION ── */
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  .match-pulse { animation: pulse 2s infinite; }
+
+  /* ── WHATSAPP NOTIFICATION ── */
+  .whatsapp-notif {
+    background: #25D366; color: white; border-radius: 14px; padding: 14px 16px;
+    display: flex; gap: 12px; align-items: flex-start;
+    box-shadow: 0 4px 20px rgba(37,211,102,0.3);
+  }
+  .wa-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .wa-text .wa-header { font-weight: 700; font-size: 0.88rem; }
+  .wa-text .wa-body { font-size: 0.8rem; opacity: 0.9; margin-top: 4px; line-height: 1.4; }
+
+  /* responsive centering */
+  #shell-wrap { max-width: 480px; margin: 0 auto; position: relative; min-height: 100vh; background: var(--light); }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="logo-big">Skill<span>Bridge</span></div>
+  <p>Uganda &nbsp;·&nbsp; Verified Skills Platform</p>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="shell-wrap">
+<div id="app">
+
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="nav-logo">Skill<span>Bridge</span></div>
+    <div class="nav-right">
+      <span class="nav-badge">BETA</span>
+      <div class="nav-avatar" id="navAvatar">AK</div>
+    </div>
+  </nav>
+
+  <!-- ROLE SWITCHER -->
+  <div class="role-bar">
+    <button class="role-btn active" onclick="switchRole('candidate',this)">🎓 Candidate</button>
+    <button class="role-btn" onclick="switchRole('employer',this)">🏢 Employer</button>
+    <button class="role-btn" onclick="switchRole('profile',this)">👤 Profile</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       CANDIDATE SCREEN
+  ═══════════════════════════════════════════════ -->
+  <div class="screen active" id="screen-candidate">
+
+    <div class="hero-card">
+      <div class="hero-tag">🇺🇬 Made in Uganda</div>
+      <h2>Prove what<br>you can do.</h2>
+      <p>Take a skill test. Get verified. Get hired in 48 hours.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="val">82</div><div class="lbl">Your Score</div></div>
+        <div class="hero-stat"><div class="val">3</div><div class="lbl">Badges</div></div>
+        <div class="hero-stat"><div class="val">2</div><div class="lbl">Job Offers</div></div>
+      </div>
+    </div>
+
+    <!-- Skills -->
+    <div class="card">
+      <div class="card-title">Your Skills</div>
+      <div class="skills-grid">
+        <div class="skill-item" onclick="openAssessment('solar')">
+          <span class="skill-badge-verified">VERIFIED</span>
+          <span class="skill-icon">☀️</span>
+          <div class="skill-name">Solar Tech</div>
+          <div class="skill-status">Passed · 87/100</div>
+          <div class="score-bar-wrap"><div class="score-bar-track"><div class="score-bar-fill" style="width:87%"></div></div></div>
+        </div>
+        <div class="skill-item" onclick="openAssessment('bookkeeping')">
+          <span class="skill-badge-verified">VERIFIED</span>
+          <span class="skill-icon">📊</span>
+          <div class="skill-name">Bookkeeping</div>
+          <div class="skill-status">Passed · 78/100</div>
+          <div class="score-bar-wrap"><div class="score-bar-track"><div class="score-bar-fill" style="width:78%"></div></div></div>
+        </div>
+        <div class="skill-item" onclick="openAssessment('electrical')">
+          <span class="skill-icon">⚡</span>
+          <div class="skill-name">Electrical</div>
+          <div class="skill-status">Tap to take test</div>
+          <div class="score-bar-wrap"><div class="score-bar-track"><div class="score-bar-fill" style="width:0%"></div></div></div>
+        </div>
+        <div class="skill-item locked">
+          <span class="skill-icon">🌾</span>
+          <div class="skill-name">Agriculture</div>
+          <div class="skill-status">🔒 Coming soon</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Job Matches -->
+    <div class="card">
+      <div class="card-title">🔥 Your Job Matches</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="candidate-card match-pulse" style="border-color:var(--teal);">
+          <div class="cand-avatar" style="background:var(--teal-l);font-size:1.5rem;">🏗️</div>
+          <div class="cand-info">
+            <div class="cand-name">Kampala Solar Ltd</div>
+            <div class="cand-skill">Solar Technician · Full-time</div>
+            <div class="cand-meta"><span class="cand-tag">📍 Kampala</span><span class="cand-tag">UGX 800K/mo</span></div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="showToast('✅ Applied! Employer notified.')">Apply</button>
+        </div>
+        <div class="candidate-card">
+          <div class="cand-avatar" style="background:#FFF8E1;font-size:1.5rem;">📋</div>
+          <div class="cand-info">
+            <div class="cand-name">Entebbe Accounts</div>
+            <div class="cand-skill">Bookkeeper · Part-time</div>
+            <div class="cand-meta"><span class="cand-tag">📍 Entebbe</span><span class="cand-tag">UGX 400K/mo</span></div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="showToast('✅ Applied!')">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Take new test CTA -->
+    <button class="btn btn-gold btn-full" onclick="openAssessment('electrical')">
+      ⚡ Take Electrical Test — UGX 50,000
+    </button>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       EMPLOYER SCREEN
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-employer">
+
+    <div class="hero-card" style="background:linear-gradient(135deg,#1a2f3a 0%,#0F1923 100%)">
+      <div class="hero-tag" style="background:rgba(255,179,0,0.2);color:var(--gold)">EMPLOYER DASHBOARD</div>
+      <h2>Find verified talent<br>in 48 hours.</h2>
+      <p>Post a job. Get top 5 pre-screened candidates. Hire today.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="val">5</div><div class="lbl">Candidates</div></div>
+        <div class="hero-stat"><div class="val">2</div><div class="lbl">Hired</div></div>
+        <div class="hero-stat"><div class="val">48h</div><div class="lbl">Avg Hire</div></div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="num">847</div><div class="lbl">Verified Candidates</div></div>
+      <div class="stat-box"><div class="num">124</div><div class="lbl">Active Jobs</div></div>
+      <div class="stat-box"><div class="num">312</div><div class="lbl">Hires Made</div></div>
+    </div>
+
+    <!-- Post a Job -->
+    <div class="card">
+      <div class="card-title">📢 Post a Job</div>
+      <div class="form-group">
+        <label class="form-label">Job Title</label>
+        <input class="form-input" id="jobTitle" placeholder="e.g. Solar Technician" value="Solar Installer">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Skill Required</label>
+        <select class="form-select" id="jobSkill">
+          <option>Solar Technology</option>
+          <option>Bookkeeping</option>
+          <option>Electrical Work</option>
+          <option>Agriculture</option>
+          <option>Construction</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">District</label>
+        <select class="form-select">
+          <option>Kampala</option>
+          <option>Wakiso</option>
+          <option>Entebbe</option>
+          <option>Jinja</option>
+          <option>Gulu</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monthly Salary (UGX)</label>
+        <input class="form-input" placeholder="e.g. 800,000" value="800,000">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="findCandidates()">
+        🔍 Find Top Candidates — UGX 20,000
+      </button>
+    </div>
+
+    <!-- Top Candidates -->
+    <div class="card" id="candidatesCard" style="display:none">
+      <div class="card-title">⭐ Top 5 Candidates — Solar Tech</div>
+      <div style="display:flex;flex-direction:column;gap:12px;" id="candidateList">
+      </div>
+    </div>
+
+    <!-- WhatsApp notification -->
+    <div id="waNotif" style="display:none;">
+      <div class="whatsapp-notif">
+        <div class="wa-icon">💬</div>
+        <div class="wa-text">
+          <div class="wa-header">WhatsApp Sent to Akello Jane</div>
+          <div class="wa-body">"Congratulations! Kampala Solar Ltd wants to hire you as Solar Installer. Reply YES to confirm. — SkillBridge Uganda"</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       PROFILE SCREEN
+  ═══════════════════════════════════════════════ -->
+  <div class="screen" id="screen-profile">
+
+    <div class="profile-hero">
+      <div class="profile-avatar">👤</div>
+      <div class="profile-name">Akello Jane</div>
+      <div class="profile-loc">📍 Kampala, Uganda · Available</div>
+      <div class="badge-grid">
+        <div class="badge-pill"><span class="dot"></span>Solar Tech 87/100</div>
+        <div class="badge-pill"><span class="dot"></span>Bookkeeper 78/100</div>
+        <div class="badge-pill">🏅 2 Jobs Completed</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Work History</div>
+      <div class="history-item">
+        <div class="history-dot">☀️</div>
+        <div class="history-info">
+          <div class="title">Solar Installer — Kampala Solar Ltd</div>
+          <div class="sub">Jan 2026 – Mar 2026 · 3 months · ⭐⭐⭐⭐⭐</div>
+        </div>
+        <div class="history-amt">UGX 2.4M</div>
+      </div>
+      <div class="history-item">
+        <div class="history-dot">📊</div>
+        <div class="history-info">
+          <div class="title">Bookkeeper — Entebbe SME Hub</div>
+          <div class="sub">Oct 2025 – Dec 2025 · 3 months · ⭐⭐⭐⭐</div>
+        </div>
+        <div class="history-amt">UGX 1.2M</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Impact Summary</div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="num" style="color:var(--teal)">2</div><div class="lbl">Jobs Done</div></div>
+        <div class="stat-box"><div class="num" style="color:var(--gold)">UGX 3.6M</div><div class="lbl">Earned</div></div>
+        <div class="stat-box"><div class="num" style="color:var(--teal)">4.5★</div><div class="lbl">Avg Rating</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Account</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="Akello Jane"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" value="+256 770 123 456"></div>
+        <div class="form-group"><label class="form-label">District</label><input class="form-input" value="Kampala"></div>
+        <button class="btn btn-primary btn-full" onclick="showToast('✅ Profile updated!')">Save Changes</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="bnav-item active" id="bnav-0" onclick="switchNav(0,'candidate')">
+      <span class="bnav-icon">🎓</span><span class="bnav-lbl">Skills</span>
+    </button>
+    <button class="bnav-item" id="bnav-1" onclick="switchNav(1,'employer')">
+      <span class="bnav-icon">🏢</span><span class="bnav-lbl">Employer</span>
+    </button>
+    <button class="bnav-item" id="bnav-2" onclick="switchNav(2,'profile')">
+      <span class="bnav-icon">👤</span><span class="bnav-lbl">Profile</span>
+    </button>
+  </nav>
+
+</div><!-- /#app -->
+</div><!-- /#shell-wrap -->
+
+<!-- ═══════════════════════════════════════════════
+     ASSESSMENT MODAL
+═══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="assessModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="assessContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const assessments = {
+  electrical: {
+    title: "Electrical Wiring Test",
+    icon: "⚡",
+    questions: [
+      {
+        q: "What is the correct wire colour for EARTH in Uganda's standard wiring?",
+        options: ["Red", "Blue", "Green/Yellow", "Black"],
+        answer: 2
+      },
+      {
+        q: "A circuit breaker is rated 20A. What is the MAXIMUM safe load you should put on it?",
+        options: ["25A", "20A", "16A", "30A"],
+        answer: 2
+      },
+      {
+        q: "Before working on a live electrical panel, what must you do FIRST?",
+        options: ["Put on gloves", "Isolate and lock off the supply", "Test the voltage", "Inform your supervisor"],
+        answer: 1
+      },
+      {
+        q: "What does IP65 rating on a light fitting mean?",
+        options: ["Suitable indoors only", "Dust-tight and water jet resistant", "High voltage rated", "Energy efficient"],
+        answer: 1
+      },
+      {
+        q: "A customer says their socket sparks when plugging in. Most likely cause?",
+        options: ["Loose neutral wire", "Wrong fuse size", "Worn socket contacts or loose connection", "Power surge"],
+        answer: 2
+      }
+    ]
+  },
+  solar: {
+    title: "Solar Technology Test",
+    icon: "☀️",
+    questions: [
+      {
+        q: "What is the purpose of a solar charge controller?",
+        options: ["Converts AC to DC", "Regulates battery charging to prevent overcharge", "Increases panel voltage", "Measures sunlight hours"],
+        answer: 1
+      },
+      {
+        q: "A 12V 100Ah battery is at 50% discharge. How many amp-hours remain?",
+        options: ["100Ah", "25Ah", "50Ah", "75Ah"],
+        answer: 2
+      },
+      {
+        q: "Which direction should solar panels face in Uganda for maximum output?",
+        options: ["North", "South", "East", "West"],
+        answer: 1
+      },
+      {
+        q: "MPPT stands for:",
+        options: ["Maximum Panel Power Transfer", "Maximum Power Point Tracking", "Minimum Peak Performance Test", "Multi-Panel Power Technology"],
+        answer: 1
+      },
+      {
+        q: "A customer has a 200W panel and 150W fridge. Approx. how many hours of fridge use per sunny day?",
+        options: ["1 hour", "8 hours", "~6-8 hours with good battery storage", "24 hours"],
+        answer: 2
+      }
+    ]
+  },
+  bookkeeping: {
+    title: "Bookkeeping Assessment",
+    icon: "📊",
+    questions: [
+      {
+        q: "Revenue is UGX 2,000,000. Expenses are UGX 1,400,000. What is the net profit?",
+        options: ["UGX 3,400,000", "UGX 600,000", "UGX 1,400,000", "UGX 2,000,000"],
+        answer: 1
+      },
+      {
+        q: "Accounts receivable means:",
+        options: ["Money you owe suppliers", "Money customers owe your business", "Cash in the bank", "Your monthly expenses"],
+        answer: 1
+      },
+      {
+        q: "A business buys stock worth UGX 500,000 on credit. Which accounts are affected?",
+        options: ["Cash ↑, Stock ↑", "Stock ↑, Accounts Payable ↑", "Cash ↓, Profit ↓", "Revenue ↑, Expenses ↑"],
+        answer: 1
+      },
+      {
+        q: "The purpose of bank reconciliation is to:",
+        options: ["Pay suppliers faster", "Match your records with the bank statement", "Reduce taxes", "Increase cash flow"],
+        answer: 1
+      },
+      {
+        q: "Depreciation is recorded because:",
+        options: ["Assets gain value over time", "Tax law requires it only", "Assets lose value over time and this must be reflected", "It increases profit"],
+        answer: 2
+      }
+    ]
+  }
+};
+
+const candidates = [
+  { name:"Akello Jane", emoji:"👩🏾", skill:"Solar Tech", score:87, loc:"Kampala (4km)", avail:"Immediate" },
+  { name:"Okwir Moses", emoji:"👨🏿", skill:"Solar Tech", score:84, loc:"Kampala (7km)", avail:"Immediate" },
+  { name:"Namutebi Grace", emoji:"👩🏾", skill:"Solar Tech", score:81, loc:"Wakiso (12km)", avail:"2 weeks" },
+  { name:"Wasswa Brian", emoji:"👨🏾", skill:"Solar Tech", score:79, loc:"Kampala (9km)", avail:"Immediate" },
+  { name:"Adong Priscilla", emoji:"👩🏿", skill:"Solar Tech", score:74, loc:"Entebbe (18km)", avail:"1 week" },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let currentQ = 0;
+let answers = [];
+let timerInterval = null;
+let timeLeft = 45 * 60;
+let currentAssess = null;
+let hiredCandidates = new Set();
+
+// ── LOADER ────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    loader.style.opacity = '0';
+    setTimeout(() => {
+      loader.style.display = 'none';
+      const app = document.getElementById('app');
+      app.style.display = 'flex';
+      app.style.flexDirection = 'column';
+    }, 600);
+  }, 1800);
+};
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function switchRole(role, btn) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + role).classList.add('active');
+  const avatar = document.getElementById('navAvatar');
+  avatar.textContent = role === 'employer' ? 'EM' : 'AK';
+}
+
+function switchNav(idx, role) {
+  document.querySelectorAll('.bnav-item').forEach((b,i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.role-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + role).classList.add('active');
+}
+
+// ── ASSESSMENT ────────────────────────────────────────────────────────────────
+function openAssessment(type) {
+  currentAssess = type;
+  currentQ = 0;
+  answers = [];
+  timeLeft = 45 * 60;
+  clearInterval(timerInterval);
+  renderQuestion();
+  document.getElementById('assessModal').classList.add('open');
+  startTimer();
+}
+
+function closeModal() {
+  document.getElementById('assessModal').classList.remove('open');
+  clearInterval(timerInterval);
+}
+
+document.getElementById('assessModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const mins = String(Math.floor(timeLeft/60)).padStart(2,'0');
+    const secs = String(timeLeft%60).padStart(2,'0');
+    const el = document.getElementById('timerVal');
+    if(el) el.textContent = mins + ':' + secs;
+    if(timeLeft <= 0) { clearInterval(timerInterval); submitAssessment(); }
+  }, 1000);
+}
+
+function renderQuestion() {
+  const a = assessments[currentAssess];
+  const q = a.questions[currentQ];
+  const total = a.questions.length;
+  const mins = String(Math.floor(timeLeft/60)).padStart(2,'0');
+  const secs = String(timeLeft%60).padStart(2,'0');
+
+  const dots = a.questions.map((_,i) =>
+    `<div class="q-dot ${i < currentQ ? 'done' : i === currentQ ? 'active' : ''}"></div>`
+  ).join('');
+
+  const opts = q.options.map((o,i) =>
+    `<div class="q-opt" onclick="selectAnswer(${i})" id="opt${i}">
+      <div class="opt-dot">${String.fromCharCode(65+i)}</div>
+      ${o}
+    </div>`
+  ).join('');
+
+  document.getElementById('assessContent').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div class="modal-title">${a.icon} ${a.title}</div>
+        <div class="modal-sub">Question ${currentQ+1} of ${total}</div>
+      </div>
+      <button onclick="closeModal()" style="border:none;background:none;font-size:1.4rem;cursor:pointer;color:#999;">✕</button>
+    </div>
+    <div class="q-progress">${dots}</div>
+    <div class="timer-wrap">
+      <div><div class="timer-val" id="timerVal">${mins}:${secs}</div><div class="timer-lbl">Time Remaining</div></div>
+      <div style="font-size:2rem;">⏱️</div>
+    </div>
+    <div class="q-wrap">
+      <div class="q-text">${q.q}</div>
+      <div class="q-options">${opts}</div>
+    </div>
+    <button class="btn btn-primary btn-full" id="nextBtn" style="display:none;" onclick="nextQuestion()">
+      ${currentQ < total-1 ? 'Next Question →' : 'Submit Test ✓'}
+    </button>
+  `;
+}
+
+function selectAnswer(idx) {
+  const opts = document.querySelectorAll('.q-opt');
+  opts.forEach(o => o.classList.remove('selected'));
+  opts[idx].classList.add('selected');
+  answers[currentQ] = idx;
+  document.getElementById('nextBtn').style.display = 'flex';
+}
+
+function nextQuestion() {
+  const a = assessments[currentAssess];
+  if(currentQ < a.questions.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    submitAssessment();
+  }
+}
+
+function submitAssessment() {
+  clearInterval(timerInterval);
+  const a = assessments[currentAssess];
+  let correct = 0;
+  answers.forEach((ans, i) => { if(ans === a.questions[i].answer) correct++; });
+  const score = Math.round((correct / a.questions.length) * 100);
+  const passed = score >= 70;
+  const grade = score >= 85 ? 'Excellent' : score >= 70 ? 'Good Pass' : 'Below Pass Mark';
+
+  document.getElementById('assessContent').innerHTML = `
+    <div class="result-card">
+      <div style="font-size:3rem;margin-bottom:12px;">${passed ? '🎉' : '😔'}</div>
+      <div class="result-score">${score}<span>/100</span></div>
+      <div style="margin:8px 0;font-size:0.9rem;color:var(--mid);font-weight:500;">${grade} · ${correct}/${a.questions.length} correct</div>
+      ${passed
+        ? `<div class="result-badge">✅ ${a.icon} ${a.title.replace(' Test','').replace(' Assessment','')} — Verified Badge Issued</div>`
+        : `<div style="background:#FFEBEE;color:#C62828;padding:10px 20px;border-radius:99px;font-size:0.85rem;font-weight:600;display:inline-block;margin:12px 0;">❌ Score below 70% — Retake in 14 days</div>`
+      }
+      <p class="result-msg">${passed
+        ? `Your verified badge has been added to your profile. Employers can now see your ${a.icon} score and you are eligible for matching.`
+        : `Study the areas you missed and come back in 14 days. You scored ${score}/100 and need at least 70 to pass.`
+      }</p>
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px;">
+        ${passed ? `<button class="btn btn-gold btn-full" onclick="closeModal();showToast('🎯 Badge added to your profile!')">View My Profile</button>` : ''}
+        <button class="btn btn-outline btn-full" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  `;
+}
+
+// ── EMPLOYER ──────────────────────────────────────────────────────────────────
+function findCandidates() {
+  const card = document.getElementById('candidatesCard');
+  const list = document.getElementById('candidateList');
+  card.style.display = 'block';
+  list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--mid);font-size:0.9rem;">🔍 Matching candidates...</div>';
+  showToast('🔍 Searching verified candidates...');
+
+  setTimeout(() => {
+    list.innerHTML = candidates.map((c, i) => {
+      const isHired = hiredCandidates.has(i);
+      return `
+        <div class="candidate-card ${isHired ? 'hired' : ''}" id="ccard${i}">
+          <div class="cand-avatar" style="background:var(--teal-l);font-size:1.5rem;">${c.emoji}</div>
+          <div class="cand-info">
+            <div class="cand-name">${c.name}</div>
+            <div class="cand-skill">${c.skill}</div>
+            <div class="cand-meta">
+              <span class="cand-tag">📍 ${c.loc}</span>
+              <span class="cand-tag">🕐 ${c.avail}</span>
+              ${isHired ? '<span class="hired-tag">✅ HIRED</span>' : ''}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <div class="cand-score-badge ${c.score>=80?'high':'mid'}">${c.score}</div>
+            ${!isHired
+              ? `<button class="btn btn-primary btn-sm" onclick="hireCand(${i})">Hire</button>`
+              : `<span style="font-size:0.7rem;color:var(--teal);font-weight:700;">Hired</span>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }, 1400);
+}
+
+function hireCand(idx) {
+  hiredCandidates.add(idx);
+  const c = candidates[idx];
+  findCandidates();
+  setTimeout(() => {
+    const wa = document.getElementById('waNotif');
+    wa.style.display = 'block';
+    wa.querySelector('.wa-header').textContent = `WhatsApp Sent to ${c.name}`;
+    wa.querySelector('.wa-body').textContent =
+      `"Congratulations! You have been selected as Solar Installer. Reply YES to confirm. — SkillBridge Uganda"`;
+    showToast(`✅ ${c.name} hired! WhatsApp notification sent.`);
+    wa.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }, 400);
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
